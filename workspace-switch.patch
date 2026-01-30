@@ -1,0 +1,36 @@
+diff --git a/client/X11/xf_keyboard.c b/client/X11/xf_keyboard.c
+index cfbd6ca..21951b0 100644
+--- a/client/X11/xf_keyboard.c
++++ b/client/X11/xf_keyboard.c
+@@ -551,6 +551,31 @@ BOOL xf_keyboard_handle_special_keys(xfContext* xfc, KeySym keysym)
+ 	XF_MODIFIER_KEYS mod = { 0 };
+ 	xk_keyboard_get_modifier_keys(xfc, &mod);
+ 
++	// PATCH: Ctrl+Alt+Left/Right to switch Linux workspace
++	// Read modifier state directly from X11 to avoid timing issues
++	if (keysym == XK_Left || keysym == XK_Right)
++	{
++		int x11_state = xf_keyboard_read_keyboard_state(xfc);
++		BOOL ctrl_pressed = (x11_state & ControlMask) != 0;
++		BOOL alt_pressed = (x11_state & Mod1Mask) != 0;
++
++		if (ctrl_pressed && alt_pressed)
++		{
++			if (keysym == XK_Left)
++			{
++				xf_ungrab(xfc);
++				system("xdotool set_desktop --relative -- -1");
++				return TRUE;
++			}
++			else if (keysym == XK_Right)
++			{
++				xf_ungrab(xfc);
++				system("xdotool set_desktop --relative -- +1");
++				return TRUE;
++			}
++		}
++	}
++
+ 	// remember state of RightCtrl to ungrab keyboard if next action is release of RightCtrl
+ 	// do not return anything such that the key could be used by client if ungrab is not the goal
+ 	if (keysym == XK_Control_R)
